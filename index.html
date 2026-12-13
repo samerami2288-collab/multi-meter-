@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>مختبر الأفوميتر</title>
+<meta name="claude:search" content="محاكي تفاعلي بالعربية لجهاز الأفوميتر (الملتيميتر) لتعلّم فحص المقاومة والدايود والترانزستور والمكثف وقطع أخرى. يدير المستخدم مفتاح الجهاز ويقرأ الشاشة ويحكم على القطعة، مع دليل لرموز الجهاز.">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#e9eef0;--card:#fff;--ink:#17262d;--mute:#566a73;--line:#cbd7dc;--accent:#0b6e75;--on:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#10191d;--card:#1a262c;--ink:#e6eff2;--mute:#9db2bb;--line:#31434c;--accent:#4cc3c9;--on:#082225}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#10191d;--card:#1a262c;--ink:#e6eff2;--mute:#9db2bb;--line:#31434c;--accent:#4cc3c9;--on:#082225}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 Cairo,Tahoma,sans-serif}
+main{max-width:860px;margin:auto;padding:12px}
+h1{font-size:1.5rem;margin:4px 0 10px}h2{font-size:1.05rem;margin:14px 0 6px}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:6px 12px}
+button[aria-pressed=true]{background:var(--accent);color:var(--on);border-color:var(--accent)}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:6px}
+.lab{display:grid;gap:14px}@media(min-width:720px){.lab{grid-template-columns:340px 1fr;align-items:start}}
+.meter{background:#f2b705;border-radius:34px;padding:12px;color:#1c2326}
+.face{background:#263238;border-radius:24px;padding:12px}
+.lcd{direction:ltr;background:#b9cbb0;color:#14210f;border-radius:8px;padding:6px 12px;text-align:right;font-family:ui-monospace,Consolas,monospace}
+.lcd b{font-size:2.7rem;display:block;line-height:1.25}.lcd small{display:flex;justify-content:space-between;min-height:1.6em}
+.dial{position:relative;width:272px;height:272px;margin:10px auto;direction:ltr}
+.dial button{position:absolute;width:48px;height:38px;padding:0;margin:-19px 0 0 -24px;background:#37474f;color:#fff;border-color:#607d8b;font-size:.85rem;font-weight:600}
+.dial button[aria-pressed=true]{background:#f2b705;color:#111}
+.knob{position:absolute;inset:66px;border-radius:50%;background:#11181b;border:6px solid #455a64;transition:transform .25s}
+.knob:after{content:"";position:absolute;top:8px;left:calc(50% - 4px);width:8px;height:45px;border-radius:4px;background:#f2b705}
+.jacks{display:flex;justify-content:space-around;direction:ltr;color:#fff;font-size:.75rem;text-align:center}
+.jacks i{display:block;width:22px;height:22px;border-radius:50%;margin:auto;border:5px solid #111}
+.panel,.sym{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.part{text-align:center;font-size:2.4rem;direction:ltr}.lit{filter:drop-shadow(0 0 12px red)}
+.note{border-inline-start:4px solid var(--accent);padding-inline-start:10px;margin:10px 0}
+.syms{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+.sym strong{font-size:1.5rem;color:var(--accent);direction:ltr;unicode-bidi:isolate;display:inline-block;margin-inline-end:8px}
+[hidden]{display:none!important}
+details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:8px 0}summary{cursor:pointer;font-weight:800}details p{margin:6px 0}
+#q{width:100%;font:inherit;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+</style>
+</head>
+<body>
+<main>
+<h1>مختبر الأفوميتر</h1>
+<div class="row" id="tabs"></div>
+<section id="sim">
+<h2>١. اختر القطعة</h2><div class="row" id="parts"></div>
+<h2>٢. حالة القطعة</h2><div class="row" id="modes"></div>
+<div class="lab" style="margin-top:12px">
+ <div class="meter"><div class="face">
+  <div class="lcd" aria-live="polite"><small><span id="ann"></span><span id="unit"></span></small><b id="val"></b></div>
+  <div class="dial" id="dial"><div class="knob" id="knob"></div></div>
+  <div class="jacks"><span><i style="background:#c62828"></i>10A</span><span><i style="background:#c62828"></i>mA</span><span><i style="background:#000"></i>COM</span><span><i style="background:#c62828"></i>VΩ</span></div>
+ </div></div>
+ <div class="panel">
+  <div class="part" id="pic"></div>
+  <h2>٣. ضع المجسّات</h2><div class="row" id="probes"></div>
+  <p class="note" id="msg"></p>
+  <div id="judge"><h2>ما حكمك على القطعة؟</h2><div class="row"><button data-v="1">سليمة</button><button data-v="0">تالفة</button></div><p id="verdict" aria-live="polite"></p></div>
+  <h2>طريقة الفحص</h2><ol id="steps"></ol>
+ </div>
+</div>
+</section>
+<section id="guide" hidden></section>
+<section id="ref" hidden><p class="note">قبل أي فحص: افصل الكهرباء، فرّغ المكثفات، وارفع القطعة من اللوحة (أو طرفاً منها) لأن القطع المجاورة تغيّر القراءة. القراءات تقريبية، والمرجع الأدق هو ورقة بيانات القطعة.</p><input id="q" type="search" placeholder="ابحث عن قطعة…" aria-label="ابحث عن قطعة"><div id="list"></div></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const M=[['off','OFF'],['acv','V~'],['dcv','V⎓'],['ohm','Ω'],['cont','🔊'],['dio','▶|'],['cap','┤├'],['hz','Hz'],['ma','mA'],['a','10A']];
+// القطعة: رمز، اسم، حالات [اسم، سليمة؟]، وضع القياس، خطوات
+const P=[
+{i:'res',pic:'—▭—',n:'مقاومة 1kΩ',s:[['سليمة',1],['مفتوحة',0],['قيمة متغيرة',0]],best:'Ω',st:['افصل الكهرباء وارفع طرفاً واحداً على الأقل من الدائرة.','اختر Ω وضع المجسّين على الطرفين بأي اتجاه.','قارن القراءة بقيمة الألوان مع نسبة السماحية (±5% غالباً). OL تعني مقطوعة.']},
+{i:'dio',pic:'—▶|—',n:'دايود',s:[['سليم',1],['مقصور (شورت)',0],['مفتوح',0]],best:'▶|',pr:['أمامي: الأحمر على الأنود','عكسي: الأحمر على الكاثود'],st:['اختر وضع الدايود ▶|.','الأحمر على الأنود والأسود على الكاثود (جهة الخط): السيليكون يقرأ 0.5–0.7V.','اعكس المجسّين: يجب أن يظهر OL.','قراءة قرب الصفر بالاتجاهين تعني شورت، وOL بالاتجاهين تعني قطعاً.']},
+{i:'led',pic:'💡',n:'ليد LED',s:[['سليم',1],['محروق',0]],best:'▶|',pr:['أمامي: الأحمر على الطرف الطويل','عكسي'],st:['اختر وضع الدايود ▶|.','الأحمر على الأنود (الطرف الطويل): يضيء خافتاً ويقرأ نحو 1.8–3V.','بعض الأجهزة لا يكفي جهدها لليد الأزرق أو الأبيض.']},
+{i:'wire',pic:'〰️',n:'سلك / فيوز',s:[['سليم',1],['مقطوع',0]],best:'🔊',st:['افصل الكهرباء.','اختر صفارة الاستمرارية 🔊.','صوت وقراءة قرب الصفر يعني سليم، وOL بلا صوت يعني مقطوع.']},
+{i:'cap',pic:'—┤├—',n:'مكثف 100µF',s:[['سليم',1],['ضعيف',0],['مقصور',0]],best:'┤├',st:['فرّغ المكثف أولاً بمقاومة، لا بوصل طرفيه مباشرة.','اختر وضع السعة ┤├ (الأحمر على الموجب).','القراءة السليمة ضمن نحو ±20% من القيمة المكتوبة.']},
+{i:'npn',pic:'B ⊣< C E',n:'ترانزستور NPN',s:[['سليم',1],['شورت C-E',0],['وصلة B-E مفتوحة',0]],best:'▶|',pr:['أحمر B، أسود E','أحمر E، أسود B','أحمر B، أسود C','أحمر C، أسود B','أحمر C، أسود E','أحمر E، أسود C'],st:['اختر وضع الدايود ▶|.','الأحمر على القاعدة: B-E و B-C يقرآن 0.5–0.7V.','بالعكس يظهر OL.','بين C و E يظهر OL بالاتجاهين. افحص التركيبات الست كلها.']},
+{i:'coil',pic:'➿➿',n:'ملف',s:[['سليم',1],['مقطوع',0]],best:'Ω',st:['افصل الملف من الدائرة.','اختر Ω أو 🔊: السليم مقاومته صغيرة.','OL تعني قطعاً. الشورت بين اللفات يحتاج جهاز LCR.']},
+{i:'sw',pic:'—o⁄ o—',n:'مفتاح / زر',s:[['سليم',1],['تالف لا يوصل',0],['تالف ملتصق',0]],best:'🔊',pr:['المفتاح مغلق (ON)','المفتاح مفتوح (OFF)'],st:['اختر 🔊.','في وضع ON يجب أن يصفر، وفي OFF يظهر OL.','جرّب الوضعين قبل الحكم.']},
+{i:'bat',pic:'🔋',n:'بطارية 9V',s:[['سليمة',1],['ضعيفة',0],['فارغة',0]],best:'V⎓',pr:['أحمر على (+)','أحمر على (−)'],st:['اختر V⎓ بمدى أعلى من 9V.','الأحمر على الموجب والأسود على السالب.','إشارة السالب تعني أن المجسّين معكوسان. لا تقس البطارية بوضع Ω أو A.']},
+{i:'step',n:'ستيب موتور (4 أسلاك)',s:[['سليم',1],['ملف A مقطوع',0],['تسريب للهيكل',0]],best:'Ω',pr:['A+ و A−','B+ و B−','A+ و B+','A+ والهيكل'],st:['افصل المحرك عن الدرايفر، ولا تفصله أبداً والكهرباء موصولة.','اختر Ω وابحث عن زوجين لكل منهما مقاومة: هما الملفان.','يجب أن تتساوى مقاومة الملفين، وبينهما OL.','بين أي سلك والهيكل OL.']}
+];
+let p=P[0],state=0,mode='off',pr=0,hidden=false,ctx;
+function read(){ // [القراءة، الوحدة، صفير]
+ const s=state,m=mode,OL=['OL',''],zero=['0.001','V'],r=v=>v;
+ if(m=='off')return['',''];
+ const short=()=>m=='cont'||m=='ohm'?['0.3','Ω',m=='cont']:m=='dio'?['0.001','V',1]:OL;
+ const ohms=(v,u,low)=>m=='ohm'?[v,u]:m=='cont'?(low?[v,u,1]:OL):null;
+ switch(p.i){
+  case'step':{if(m!='ohm'&&m!='cont')return null;const on=(pr==0&&s!=1)||pr==1||(pr==3&&s==2);return on?[pr==3?'0.8':'3.2','Ω',m=='cont']:OL}
+  case'res':return ohms(['0.996','OL','3.72'][s],s==1?'MΩ':'kΩ');
+  case'dio':if(s==1)return short();if(['ohm','cont','dio'].includes(m))return m=='dio'&&s==0&&!pr?['0.592','V']:OL;return null;
+  case'led':if(m=='dio')return !s&&!pr?['1.850','V']:OL;return m=='ohm'||m=='cont'?OL:null;
+  case'wire':return s?(m=='ohm'||m=='cont'||m=='dio'?OL:null):short();
+  case'cap':if(m=='cap')return s==2?OL:[['98.6','41.2'][s],'µF'];if(s==2)return short();return m=='ohm'?['OL','MΩ']:m=='cont'?OL:null;
+  case'npn':{if(!['dio','ohm','cont'].includes(m))return null;if(s==1&&pr>3)return short();
+   if(m!='dio')return OL;if(pr==0)return s==2?OL:['0.682','V'];return pr==2?['0.668','V']:OL}
+  case'coil':return s?(m=='ohm'||m=='cont'?OL:null):ohms('2.4','Ω',1);
+  case'sw':{const on=s==2||(s==0&&!pr);if(m=='dio')return on?zero:OL;return m=='ohm'||m=='cont'?(on?['0.2','Ω',m=='cont']:OL):null}
+  case'bat':{const v=['9.21','6.38','0.04'][s];if(m=='dcv')return[(pr?'-':'')+v,'V'];return m=='acv'?['0.00','V']:null}
+ }
+}
+function beep(){try{ctx=ctx||new AudioContext();const o=ctx.createOscillator(),g=ctx.createGain();o.frequency.value=2200;g.gain.value=.08;o.connect(g).connect(ctx.destination);o.start();o.stop(ctx.currentTime+.3)}catch(e){}}
+function btns(box,list,sel,fn){$(box).innerHTML='';list.forEach((t,k)=>{const b=document.createElement('button');b.textContent=t;b.setAttribute('aria-pressed',k==sel);b.onclick=()=>fn(k);$(box).append(b)})}
+function draw(sound){
+ btns('parts',P.map(x=>x.n),P.indexOf(p),k=>{p=P[k];state=pr=0;hidden=false;draw()});
+ btns('modes',[...p.s.map(x=>x[0]),'❓ تحدّي مجهول'],hidden?p.s.length:state,k=>{hidden=k==p.s.length;state=hidden?Math.random()*p.s.length|0:k;draw()});
+ btns('probes',p.pr||['على الطرفين','بالعكس'],pr,k=>{pr=k;draw(1)});
+ const x=read(),danger=(p.i=='bat'&&!['off','dcv','acv'].includes(mode))||mode=='ma'||mode=='a';
+ $('val').textContent=x?x[0]:'- - -';$('unit').textContent=x?x[1]:'';
+ $('ann').textContent=mode=='off'?'':M.find(a=>a[0]==mode)[1]+(x&&x[2]?' 🔊':'');
+ if(sound&&x&&x[2])beep();
+ $('msg').textContent=mode=='off'?'أدر المفتاح بالضغط على أحد الرموز.':danger?'⚠️ خطر في الواقع: هذا الوضع قد يحرق الفيوز أو يتلف الجهاز. التيار يُقاس على التوالي داخل الدائرة فقط.':!x?'هذا الوضع لا يفيد في فحص هذه القطعة. الوضع المناسب: '+p.best:'اقرأ الشاشة، وجرّب وضعية المجسّات الأخرى. الوضع الأنسب لهذه القطعة: '+p.best;
+ $('pic').innerHTML=svg({res:0,dio:12,led:16,wire:6,cap:11,npn:18,coil:8,sw:7,bat:33,step:S.indexOf('step')}[p.i],180);$('pic').className='part'+(p.i=='led'&&mode=='dio'&&!state&&!pr?' lit':'');
+ $('steps').innerHTML=p.st.map(t=>'<li>'+t+'</li>').join('');
+ $('judge').hidden=!hidden;$('verdict').textContent='';
+ [...$('dial').querySelectorAll('button')].forEach((b,k)=>b.setAttribute('aria-pressed',M[k][0]==mode));
+ $('knob').style.transform=`rotate(${M.findIndex(a=>a[0]==mode)*36}deg)`;
+}
+M.forEach((m,k)=>{const b=document.createElement('button'),a=k*36*Math.PI/180;b.textContent=m[1];b.style.left=136+112*Math.sin(a)+'px';b.style.top=136-112*Math.cos(a)+'px';b.onclick=()=>{mode=m[0];draw(1)};$('dial').append(b)});
+$('judge').onclick=e=>{const v=e.target.dataset.v;if(v==null)return;$('verdict').textContent=(+v==p.s[state][1]?'✅ حكم صحيح. ':'❌ حكم خاطئ. ')+'الحالة الفعلية: '+p.s[state][0]};
+const G={'أوضاع المفتاح':[['OFF','إيقاف','يطفئ الجهاز لتوفير البطارية.'],['V~','جهد متردد AC','قياس كهرباء المنزل ومخرج المحولات، على التوازي.'],['V⎓','جهد مستمر DC','البطاريات ولوحات الإلكترونيات، على التوازي.'],['mV','ملي فولت','الجهود الصغيرة جداً.'],['Ω','المقاومة','قياس المقاومة والدائرة مفصولة عن الكهرباء.'],['🔊','الاستمرارية','يصفر عند وجود توصيل: أسلاك وفيوزات ومسارات.'],['▶|','الدايود','يعرض هبوط الجهد الأمامي للدايود والترانزستور.'],['┤├','السعة','قياس المكثفات بعد تفريغها.'],['Hz %','التردد ودورة التشغيل','عدد الذبذبات بالثانية ونسبة زمن التشغيل.'],['°C °F','الحرارة','تُستخدم مع حساس الثيرموكبل.'],['hFE','كسب الترانزستور','تُركّب أرجل الترانزستور في فتحاته الخاصة.'],['µA mA A','التيار','يوصل على التوالي. لا تضعه أبداً على مصدر مباشرة.'],['NCV','كشف بلا تلامس','ينبّه لوجود سلك حي. ليس بديلاً عن القياس للتأكد من الأمان.']],
+'المداخل':[['COM','المشترك','المجس الأسود دائماً.'],['VΩ','الجهد والمقاومة','المجس الأحمر للجهد والمقاومة والدايود والسعة.'],['mA','تيار صغير','محمي بفيوز، وحده مكتوب بجانبه.'],['10A','تيار كبير','للتيارات العالية ولمدة قصيرة.']],
+'الأزرار ورموز الشاشة':[['SEL','اختيار / FUNC','يبدّل بين وظيفتين على نفس الموضع.'],['RANGE','المدى','التبديل من تلقائي إلى يدوي.'],['HOLD','تثبيت','يجمّد القراءة على الشاشة.'],['REL △','القياس النسبي','يصفّر القراءة الحالية ويعرض الفرق.'],['MAX MIN','الأعلى والأدنى','يحفظ أكبر وأصغر قراءة.'],['☀','الإضاءة','إنارة خلفية للشاشة.'],['AUTO','مدى تلقائي','الجهاز يختار المدى بنفسه.'],['OL','خارج المدى','دائرة مفتوحة أو القيمة أكبر من المدى.'],['n µ m','أجزاء الوحدة','نانو (مليار)، مايكرو (مليون)، ملي (ألف).'],['k M','مضاعفات','k تعني ×1000 وM تعني ×1000000.'],['⚠️ CAT','فئة الأمان','تحدد البيئة والجهد الآمن للقياس.']]};
+$('guide').innerHTML=Object.entries(G).map(([h,l])=>`<h2>${h}</h2><div class="syms">${l.map(a=>`<div class="sym"><strong>${a[0]}</strong><b>${a[1]}</b><div>${a[2]}</div></div>`).join('')}</div>`).join('');
+// الاسم | طريقة الفحص | سليمة | شورت | مقطوعة أو تالفة
+const R=`مقاومة ثابتة|Ω على الطرفين|قيمة الألوان ضمن السماحية|قرب 0 (نادر)|OL أو قيمة أعلى بكثير
+مقاومة متغيرة (بوتنشيومتر)|Ω بين الطرفين، ثم بين الأوسط وطرف مع التدوير|القيمة الكلية ثابتة، والأوسط يتغير بسلاسة|0 دائماً مهما أدرت|OL أو قفزات وتقطّع
+مقاومة حرارية NTC / PTC|Ω ثم سخّنها برفق|NTC تنخفض بالحرارة، وPTC ترتفع|قرب 0|OL أو لا تتغير
+مقاومة ضوئية LDR|Ω في الضوء ثم في الظلام|منخفضة في الضوء، وعالية جداً في الظلام|قرب 0 دائماً|OL دائماً أو لا تتغير
+فاريستور MOV|🔊 ثم Ω، وافحص شكله|OL|صفير، وغالباً معه فيوز محترق|انتفاخ أو تشقق (القطع لا يكشفه الأفوميتر)
+فيوز|🔊|صفير وقرب 0Ω|(وضعه السليم قرب 0)|OL: محترق
+سلك ومسار لوحة|🔊 بين البداية والنهاية|صفير|صفير مع مسار آخر يجب أن يكون معزولاً|OL
+مفتاح وزر|🔊 في وضعي التشغيل والإيقاف|يصفر مغلقاً، وOL مفتوحاً|يصفر في الوضعين|OL في الوضعين
+ملف|Ω أو 🔊|مقاومة صغيرة|شورت اللفات يحتاج جهاز LCR|OL
+محوّل|Ω لكل ملف، ثم بين الملفين|كل ملف له مقاومة، وبين الملفين OL|توصيل بين الملفين أو مع القلب: خطر|OL في أحد الملفات
+مكثف سيراميك / فيلم|┤├|قريبة من المكتوب|صفير وقرب 0|0 أو قيمة أقل بكثير
+مكثف إلكتروليتي|فرّغه، ثم ┤├، وافحص الانتفاخ|ضمن نحو ±20%|صفير مستمر|0 أو سعة ضعيفة أو انتفاخ
+دايود عادي وشوتكي|▶| بالاتجاهين|أمامي 0.5–0.7V (شوتكي 0.15–0.45V)، وعكسي OL|قرب 0 بالاتجاهين|OL بالاتجاهين
+قنطرة توحيد|▶| بين ~ و + و −|كل دايود من الأربعة يقرأ باتجاه واحد فقط|قرب 0 بين أي طرفين|OL بالاتجاهين لأحد الدايودات
+زينر|▶|، وجهد الزينر يُقاس بتغذية مع مقاومة على التوالي|أمامي نحو 0.7V وعكسي OL (الزينر المنخفض قد يقرأ عكسياً)|قرب 0 بالاتجاهين|OL بالاتجاهين
+دايود حماية TVS (أحادي)|▶||مثل الدايود (ثنائي الاتجاه: OL بالاتجاهين)|قرب 0|يصعب كشفه بالأفوميتر
+ليد LED|▶|، الأحمر على الأنود|يضيء خافتاً، 1.8–3V|قرب 0|OL بالاتجاهين
+فوتودايود|▶|، وΩ عكسياً مع الضوء|أمامي نحو 0.6V، ومقاومته العكسية تنخفض بالضوء|قرب 0|لا يستجيب للضوء
+ترانزستور NPN|▶|، الأحمر على B|B-E وB-C نحو 0.6–0.7V، وعكسها وC-E تعطي OL|قرب 0 غالباً بين C وE|OL من B إلى E أو C
+ترانزستور PNP|▶|، الأسود على B|E-B وC-B نحو 0.6–0.7V، والباقي OL|قرب 0 غالباً بين C وE|OL من E أو C إلى B
+موسفت قناة N|فرّغ G مع S، ثم ▶|. للتشغيل: الأحمر على G ثم على D|أحمر S وأسود D: نحو 0.4–0.7V، والعكس OL، وG معزولة|قرب 0 بين D-S أو G مع غيرها|لا دايود داخلي ولا استجابة للبوابة
+موسفت قناة P|مثل N مع عكس المجسين|أحمر D وأسود S: نحو 0.4–0.7V، والعكس OL|قرب 0 بين D-S أو G|لا دايود داخلي
+IGBT|فرّغ G مع E، ثم ▶||G معزولة، وC-E تعطي OL (وإن وُجد دايود داخلي: E→C نحو 0.3–0.7V)|قرب 0 بين C-E أو G|لا يستجيب للبوابة
+ثايرستور SCR|▶| أو Ω|A-K تعطي OL بالاتجاهين، وG-K تقرأ قيمة|قرب 0 بين A وK|OL بين G وK
+ترياك TRIAC|Ω|MT1-MT2 تعطي OL، وG-MT1 مقاومة صغيرة|قرب 0 بين MT1 وMT2|OL بين G وMT1
+أوبتوكوبلر|▶| على الليد، ثم غذّه بمقاومة وافحص المخرج|الليد نحو 1–1.3V، والمخرج يوصل عند تشغيله|قرب 0 بالمخرج دون تغذية|المخرج لا يوصل أبداً
+ريليه|Ω للملف، و🔊 للتلامسات، ثم شغّله بجهده|ملف بمقاومة، وNC تصفر، وNO تصفر عند التشغيل|NO ملتصق يصفر دون تشغيل|ملف OL أو تلامس لا يوصل
+محرك DC|Ω بين الطرفين، ثم مع الهيكل|مقاومة صغيرة تتغير بتدوير المحور، والهيكل OL|قرب 0 جداً أو توصيل مع الهيكل|OL
+سماعة|Ω|أقل قليلاً من المكتوب (8Ω تقرأ نحو 6–7Ω) مع طقة|قرب 0|OL
+جرس Buzzer|غذّه بجهده المناسب (النشط يعمل بـ DC)|يصدر صوتاً|قرب 0|صامت
+كريستال|Ω، والتأكيد بأوسيلوسكوب|OL|أي مقاومة منخفضة|القطع لا يكشفه الأفوميتر
+منظم جهد 7805|V⎓ والدائرة تعمل|دخل أعلى من 7V وخرج 4.75–5.25V|خرج مساوٍ للدخل أو قرب 0|خرج 0 مع وجود دخل
+دائرة متكاملة IC|🔊 بين VCC وGND، ثم V⎓ للتغذية|لا صفير مستمر، والتغذية صحيحة|صفير VCC مع GND (قد يكون السبب مكثفاً)|لا يُحكم عليها إلا بورقة البيانات أو الاستبدال
+بطارية|V⎓ ويفضّل تحت حمل|قرب جهدها المكتوب أو أعلى قليلاً|جهد قرب 0|جهد يهبط بوضوح تحت الحمل`.split('\n').map(l=>{const a=l.split('|'),o=[];for(let i=0;i<a.length;i++){if(o.length&&o[o.length-1].endsWith('▶'))o[o.length-1]+='|'+a[i];else o.push(a[i])}return o});
+// رسومات توضيحية لأشكال القطع
+const box=(x,y,w,h,f,r=3)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}"/>`,
+dot=(x,y,r,f)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`,
+ln=(d,c='#9aa4a8',w=3)=>`<path d="${d}" stroke="${c}" stroke-width="${w}" fill="none"/>`,
+txt=(t,y=30,c='#fff')=>`<text x="50" y="${y}" fill="${c}" font-size="11" text-anchor="middle">${t}</text>`,
+ax=(f,bands)=>ln('M2 30H98')+box(25,18,50,24,f,9)+bands.map((c,i)=>box(34+i*10,18,5,24,c,0)).join(''),
+to220=t=>ln('M38 36V58M50 36V58M62 36V58')+box(32,2,36,14,'#b8bec2')+dot(50,8,3,'#666')+box(30,14,40,28,'#222')+txt(t,32),
+to92=t=>ln('M40 36V58M50 36V58M60 36V58')+'<path d="M30 40V22a20 18 0 0 1 40 0V40z" fill="#222"/>'+txt(t),
+dip=(t,n)=>Array.from({length:n},(_,i)=>ln(`M${50-n*6+i*12+6} 8V52`)).join('')+box(46-n*6,15,n*12+8,30,'#222')+dot(53-n*6,38,2,'#aaa')+txt(t,33),
+disc=(f,t)=>ln('M42 35V58M58 35V58')+dot(50,26,21,f)+txt(t,30,'#111'),
+D={
+res:ax('#d9b98a',['#7a4a21','#111','#c62828','#c9a227']),
+pot:ln('M36 40V58M50 40V58M64 40V58')+dot(50,28,22,'#2f5fa8')+dot(50,28,9,'#cfd5d8')+ln('M50 28V19','#333'),
+ntc:disc('#3b4a3f',''),
+ldr:disc('#e8d9b0','')+ln('M37 20H61V26H39V32H61','#c0392b',2),
+mov:disc('#e0a526','10D471'),
+fuse:box(12,22,76,16,'#cfe8ee',4)+box(12,20,14,20,'#aab2b6')+box(74,20,14,20,'#aab2b6')+ln('M26 30H74','#666',1),
+wire:ln('M5 45C30 0 60 60 95 15','#c62828',7)+ln('M2 49L8 41M92 18L98 11','#c87533'),
+sw:ln('M38 40V58M62 40V58')+box(25,25,50,18,'#333')+box(38,10,24,17,'#c62828'),
+coil:ln('M2 30H22'+'q8 -30 14 0'.repeat(4)+'H98','#c87533',4),
+tr:box(18,8,64,46,'#777')+box(30,14,40,34,'#e0b84c')+ln('M10 20H30M10 42H30M70 20H90M70 42H90'),
+cer:disc('#d9822b','104'),
+elec:ln('M42 45V60M58 45V60')+box(30,4,40,44,'#1f3f7a',6)+box(58,4,9,44,'#cfd5d8',0)+txt('100µF',30),
+dio:ax('#222',['#222','#222','#222','#ddd']),
+br:ln('M32 36V58M44 36V58M56 36V58M68 36V58')+box(22,10,56,30,'#222')+txt('+ ~ ~ −'),
+zen:ax('#e8622c',['#e8622c','#e8622c','#e8622c','#111']),
+led:ln('M43 35V60M57 35V52')+'<path d="M34 38V22a16 18 0 0 1 32 0V38z" fill="#e53935"/>'+box(31,35,38,6,'#c62828'),
+pd:ln('M43 35V60M57 35V52')+'<path d="M34 38V22a16 18 0 0 1 32 0V38z" fill="#37474f"/>',
+npn:to92('2N2222'),pnp:to92('2N2907'),nm:to220('IRFZ44'),pm:to220('IRF9540'),igbt:to220('IGBT'),scr:to220('BT151'),triac:to220('BT136'),reg:to220('7805'),
+opto:dip('PC817',2),ic:dip('NE555',4),
+rel:box(18,8,64,44,'#1e63b5')+txt('RELAY 12V'),
+mot:box(20,12,52,36,'#b8bec2',10)+box(72,27,20,6,'#888')+ln('M8 22H20M8 38H20','#c62828'),
+spk:dot(50,30,28,'#555')+dot(50,30,20,'#222')+dot(50,30,8,'#888'),
+buz:dot(50,30,27,'#1b1b1b')+dot(50,30,5,'#777')+txt('+',17),
+xt:ln('M40 40V58M60 40V58')+box(25,12,50,30,'#cfd5d8',14)+txt('16.000',31,'#111'),
+bat:box(30,12,40,46,'#333')+box(30,12,40,14,'#c9a227')+box(37,3,9,9,'#aaa')+box(54,3,9,9,'#aaa')+txt('9V',43)},
+K=Object.keys(D),
+E='resistor,potentiometer,NTC thermistor,LDR photoresistor,MOV varistor,glass fuse,PCB trace jumper wire,push button switch,inductor coil,transformer,ceramic capacitor,electrolytic capacitor,1N4007 diode,bridge rectifier,zener diode,TVS diode,LED,photodiode,NPN transistor,PNP transistor,N channel MOSFET,P channel MOSFET,IGBT,SCR thyristor,TRIAC,optocoupler,relay,DC motor,speaker,buzzer,crystal oscillator,7805 regulator,integrated circuit,9V battery'.split(','),
+// مفتاح الرسم لكل قطعة بنفس ترتيب المرجع
+S='res,pot,ntc,ldr,mov,fuse,wire,sw,coil,tr,cer,elec,dio,br,zen,dio,led,pd,npn,pnp,nm,pm,igbt,scr,triac,opto,rel,mot,spk,buz,xt,reg,ic,bat'.split(','),
+svg=(i,w)=>`<svg viewBox="0 0 100 60" width="${w}" height="${w*.6}" style="direction:ltr;vertical-align:middle" aria-hidden="true">${D[S[i]]}</svg>`;
+Object.assign(D,{
+step:box(20,6,46,48,'#333',4)+box(20,14,46,32,'#9aa4a8',0)+box(66,25,14,10,'#cfd5d8')+['#c62828','#2e7d32','#1565c0','#222'].map((c,i)=>ln(`M20 ${18+i*8}H3`,c)).join(''),
+fan:box(22,2,56,56,'#222',6)+dot(50,30,25,'#555')+ln('M50 30L50 8M50 30L69 41M50 30L31 41','#ccc',8)+dot(50,30,7,'#111'),
+comp:'<path d="M25 56V25a25 20 0 0 1 50 0V56z" fill="#222"/>'+ln('M35 8V1M65 8V1','#c87533',5)+txt('C S R',36),
+heat:ln('M10 8V42q10 16 20 0V20q10-16 20 0V42q10 16 20 0V20q10-16 20 0','#8d9599',6),
+mod:box(14,10,72,40,'#2e7d32')+box(32,20,28,20,'#222')+[0,1,2,3].map(i=>dot(21,17+i*9,3,'#e0b84c')+dot(79,17+i*9,3,'#e0b84c')).join(''),
+flat:box(5,16,90,28,'#cfd5d8')+[0,1,2,3,4].map(i=>ln(`M5 ${20+i*5}H95`,i?'#777':'#c62828',2)).join('')});
+// الاسم#الفحص#سليمة#شورت#مقطوعة#الرسم#البحث
+`ستيب موتور 4 أسلاك (ثنائي القطب)#Ω بين الأسلاك لإيجاد الزوجين#ملفان متساويان، وبينهما OL، والهيكل OL. قصر سلكي ملف يجعل المحور أثقل#ملف أقل بكثير من الآخر، أو توصيل بين الملفين أو مع الهيكل#OL في أحد الملفين#step#NEMA17 stepper motor
+ستيب موتور 5 أسلاك (مثل 28BYJ-48)#Ω من السلك المشترك (غالباً الأحمر) إلى كل طرف#أربع قراءات متساوية، وبين طرفين نحو الضعف#قراءة أقل بوضوح من البقية#OL على أحد الأطراف#step#28BYJ-48 stepper motor
+ستيب موتور 6 أسلاك#Ω لتحديد مجموعتين من ثلاثة أسلاك#المشترك إلى الطرف نصف ما بين الطرفين، وبين المجموعتين OL#توصيل بين المجموعتين أو مع الهيكل#OL داخل المجموعة#step#6 wire stepper motor
+سيرفو موتور#غذّه بجهده وأرسل إشارة بفاحص سيرفو#يتحرك بسلاسة للزاوية المطلوبة#سحب تيار عالٍ وسخونة#لا يتحرك أو يرتجف#mod#SG90 servo motor
+مروحة DC#V⎓ على التغذية، ثم تشغيلها بجهدها (الأوم لا يكفي للحكم)#تدور بهدوء#صفير بين + و − وسخونة#لا تدور مع وجود الجهد#fan#12V DC cooling fan
+محرك مروحة AC#Ω بين الأطراف والهيكل (مفصولاً)، وافحص مكثف التشغيل#مقاومات ملفات واضحة، والهيكل OL#قرب 0 أو توصيل مع الهيكل#OL، وقد يكون فيوزاً حرارياً داخلياً#fan#AC fan motor
+محرك ثلاثي الأطوار#Ω بين U وV وW، ثم مع الهيكل (والعزل بالميجر)#ثلاث قراءات متساوية#قراءة أقل من البقية أو توصيل مع الهيكل#OL في أحد الأطوار#step#three phase motor terminals
+ضاغط ثلاجة أو مكيّف#Ω بين C وS وR مفصولاً#S-R = مجموع C-S وC-R، وغالباً C-S أكبر من C-R، والهيكل OL#قرب 0 أو توصيل مع الهيكل#OL (افحص الأوفرلود أولاً)#comp#compressor C S R terminals
+مكثف تشغيل AC#فرّغه، ثم ┤├#ضمن ±5–10% من المكتوب#صفير مستمر#سعة منخفضة أو 0 أو انتفاخ#elec#motor run capacitor
+ريليه إقلاع PTC#Ω وهو بارد#مقاومة صغيرة (عشرات الأوم غالباً)#قرب 0#OL أو احتراق وتفتت#disc#PTC start relay compressor
+أوفرلود وفيوز حراري وثرموستات#🔊 بدرجة حرارة الغرفة#يصفر (للنوع المغلق عادةً)#لا يفصل عند الحرارة#OL#fuse#thermal fuse thermostat
+سخّان (هيتر)#Ω ثم مع الغلاف#المقاومة ≈ مربع الجهد ÷ القدرة (2000W على 220V ≈ 24Ω)#توصيل مع الغلاف#OL#heat#heating element
+صمام سولينويد#Ω للملف، ثم تشغيله بجهده#مئات الأوم إلى بضعة kΩ، ويُسمع طقّه#قرب 0#OL#coil#solenoid valve washing machine
+كونتاكتور#Ω للملف A1-A2، و🔊 للأقطاب مع ضغط الذراع#الأقطاب OL في السكون وتصفر عند الضغط#أقطاب ملتصقة تصفر دائماً#ملف OL أو قطب لا يوصل#rel#contactor A1 A2
+ريليه صلب SSR#غذّ المدخل وافحص المخرج مع حمل#يوصل فقط عند وجود إشارة#يوصل دون إشارة#لا يوصل أبداً#rel#solid state relay
+حساس هول#غذّه بـ5V وقِس الخرج مع تقريب مغناطيس#الخرج يتغير#خرج ثابت قرب 0 أو سخونة#خرج ثابت لا يتغير#npn#hall effect sensor
+مفتاح ريد#🔊 مع تقريب مغناطيس#يتغير من OL إلى صفير (للنوع المفتوح)#يصفر دائماً#OL دائماً#fuse#reed switch
+حساس ضوئي شقّي#▶| على الليد، ثم غذّه واحجب الشق#الليد نحو 1.2V والخرج يتغير بالحجب#خرج موصل دائماً#لا يتغير#mod#slotted optocoupler sensor
+منظم LM317#V⎓ بين OUT وADJ والدائرة تعمل#نحو 1.25V#الخرج يساوي الدخل تقريباً#خرج 0#reg#LM317 regulator
+ترانزستور دارلنجتون#▶| مثل الترانزستور#B-E أعلى من العادي (نحو 1–1.4V)، وقد توجد مقاومات داخلية#قرب 0 بين C وE#OL من B#igbt#TIP122 darlington
+DIAC#▶| بالاتجاهين#OL بالاتجاهين#صفير#القطع لا يكشفه الأفوميتر#dio#DB3 diac
+قطع SMD (مقاومة ومكثف)#Ω أو ┤├ بمجسّات دقيقة#الرمز 103 يعني 10kΩ#قرب 0#OL أو قيمة خاطئة#mod#SMD components
+خلية ليثيوم 18650#V⎓#بين 3.0V و4.2V#0V#أقل من 2.5V تعني تلفاً محتملاً#bat#18650 lithium cell
+كيبل فلات وفيشات#🔊 لكل خط، ثم بين الخطوط المتجاورة#كل خط يصفر من طرف لطرف فقط#صفير بين خطين متجاورين#OL في خط#flat#ribbon flat cable
+باور سبلاي سويتشنج#افصله وفرّغ المكثف الكبير (نحو 310V) بمقاومة، ثم افحص الفيوز والقنطرة والموسفت#فيوز سليم ولا شورت في القنطرة أو الموسفت#فيوز محترق، وغالباً قنطرة أو موسفت مقصور#لا خرج: افحص مقاومات البدء ومكثفات الخرج#mod#switching power supply board`.split('\n').forEach(l=>{const a=l.split('#');R.push(a.slice(0,5));S.push(a[5]);E.push(a[6])});
+function list(){const q=$('q').value.trim();$('list').innerHTML=R.filter(r=>r[0].toLowerCase().includes(q.toLowerCase())).map(r=>`<details><summary>${svg(R.indexOf(r),64)} ${r[0]}</summary><div style="text-align:center">${svg(R.indexOf(r),200)}<br><a style="color:var(--accent)" target="_blank" rel="noopener" href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent(E[R.indexOf(r)]+' component')}">عرض صور حقيقية</a></div><p><b>الفحص:</b> ${r[1]}</p><p>✅ <b>سليمة:</b> ${r[2]}</p><p>⚡ <b>شورت:</b> ${r[3]}</p><p>❌ <b>مقطوعة / تالفة:</b> ${r[4]}</p></details>`).join('')||'<p>لا توجد قطعة بهذا الاسم. جرّب كلمة أقصر.</p>'}
+$('q').oninput=list;list();
+function tab(k){btns('tabs',['المحاكي','رموز الجهاز','مرجع القطع'],k,tab);$('sim').hidden=k!=0;$('guide').hidden=k!=1;$('ref').hidden=k!=2}
+tab(0);draw();
+</script>
+</body>
+</html>
